@@ -1,0 +1,10 @@
+<!-- VINTF manifest fragment 示例：声明该 AIDL HAL 实例。
+     放置位置：device/<vendor>/<device>/manifest_example_hal.xml
+     （编译进 vendor 分区 /vendor/etc/vintf/manifest/） -->
+<manifest version="2.0" type="device">
+    <hal format="aidl">
+        <name>android.hardware.example</name>
+        <version>1</version>
+        <fqname>IExampleHal/default</fqname>
+    </hal>
+</manifest>

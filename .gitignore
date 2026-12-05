@@ -1,0 +1,7 @@
+# 编译产物（cargo 自动生成，可随时重建）
+/target/
+
+# 本地临时文件
+*.log
+*.swp
+.DS_Store

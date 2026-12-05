@@ -1,0 +1,32 @@
+[package]
+name = "android-hal-rs"
+version = "0.1.0"
+edition = "2021"
+description = "纯 Rust Android HAL 骨架：rsbinder + Rust 语法声明接口，一条命令产出单 HAL 二进制，无需 NDK / AOSP 源码树"
+license = "Apache-2.0"
+
+[dependencies]
+# 纯 Rust 的 Android Binder 实现（kernel binder + AIDL 语义，与 libbinder wire 兼容）
+#   macros         : 用 Rust trait 直接声明 HAL 接口，不需要 .aidl / aidl 编译器 / build.rs
+#   android_10_plus: 覆盖 Android 10 ~ 16 的 servicemanager 协议，运行时自动协商
+rsbinder = { version = "0.13", features = ["macros", "android_10_plus"] }
+
+[features]
+# 默认打开 rpc（binder-over-socket）：同一套代码可在主机上免设备联调。
+# 不需要主机联调时可 `--no-default-features` 裁掉，产物更小。
+default = ["rpc"]
+rpc = ["rsbinder/rpc"]
+
+# HAL 服务端（单二进制，推到设备上常驻运行）
+# HAL 常驻进程：panic 即中止，不引入 unwinder 依赖（也让无 NDK 链接更干净）
+[profile.release]
+panic = "abort"
+
+[[bin]]
+name = "example-hal-server"
+path = "src/bin/hal_server.rs"
+
+# 调试用客户端（冒烟测试，可选）
+[[bin]]
+name = "example-hal-client"
+path = "src/bin/hal_client.rs"

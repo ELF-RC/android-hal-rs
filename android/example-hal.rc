@@ -1,0 +1,21 @@
+# Android init 片段示例：把 HAL 作为常驻 vendor 服务拉起。
+# 放置位置（随产品而定）：device/<vendor>/<device>/init.example-hal.rc
+# 或编入 vendor 分区 /vendor/etc/init/example-hal.rc
+#
+# 前提：
+#   - 二进制安装到 /vendor/bin/example-hal-server（静态产物可直接运行）
+#   - SELinux：为该域配置 binder_call / hal_service 相关 allow 规则，
+#     并在 service_contexts 中把服务名绑定到 hal_xxx_service 类型
+#   - VINTF：在 manifest fragment 中声明
+#       android.hardware.example.IExampleHal/default
+
+service example-hal /vendor/bin/example-hal-server
+    class hal
+    user system
+    group system
+    # 部分 HAL 需要 additional groups（如 drmrpc / cameraserver 等），按需添加
+    disabled
+    oneshot
+    # 常驻改为 oneshot 去掉、disabled 改为按 trigger 启动：
+    # on property:vendor.example.hal.enabled=1
+    #     start example-hal
