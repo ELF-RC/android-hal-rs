@@ -3,7 +3,7 @@ name = "android-hal-rs"
 version = "0.1.0"
 edition = "2021"
 description = "纯 Rust Android HAL 骨架：rsbinder + Rust 语法声明接口，一条命令产出单 HAL 二进制，无需 NDK / AOSP 源码树"
-license = "Apache-2.0"
+license = "GPL-2.0-only"
 
 [dependencies]
 # 纯 Rust 的 Android Binder 实现（kernel binder + AIDL 语义，与 libbinder wire 兼容）
