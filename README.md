@@ -1,72 +1,74 @@
-# android-hal-rs —— 纯 Rust Android HAL 骨架（空实现）
+English | [中文](README_zh.md)
 
-传统 Android HAL 开发要配 AOSP 源码树 / Soong、AIDL 编译器、NDK 工具链，再在 `.rc`、VINTF、SELinux 之间来回折腾。
-本项目走 **纯 Rust** 路线，全部痛点收成一条命令：
+# Pure Rust Android HAL Skeleton
 
-```bash
-./build.sh          # → target/.../example-hal-server   单个 HAL 二进制
-```
-
-- **接口用 Rust 语法直接声明**（`#[rsbinder::interface]`）：不需要 `.aidl` 文件、不需要 aidl 编译器、不需要 `build.rs`
-- **Binder 协议纯 Rust 实现**（[rsbinder](https://crates.io/crates/rsbinder)）：与 Android `libbinder` 的 AIDL wire 格式逐字节兼容，已在 Android 13–16 真机双向验证
-- **交叉链接用 Rust 自带 `rust-lld`**：全程不需要下载 / 配置 NDK，不需要 cargo-ndk、Docker、AOSP
-- 产物是**完全静态的单个 ELF**（自带 CRT + libc），推到设备直接跑
-- 业务逻辑是**空实现**骨架，`TODO` 位置留给你
-
-## 环境要求
-
-- Rust 工具链（`curl https://sh.rustup.rs | sh`）
-- `readelf`（binutils，一般系统自带，仅用于产物自检）
-- 就这些。
-
-## 一条命令构建
+Traditional Android HAL development requires an AOSP source tree / Soong, the AIDL compiler and an NDK toolchain — and then wrestling back and forth between `.rc`, VINTF and SELinux.
+This project takes the **pure Rust** route and collapses all of that pain into one command:
 
 ```bash
-./build.sh          # arm64（真机 / 模拟器默认）
-./build.sh armv7    # 32 位 ARM
-./build.sh x86_64   # x86_64 模拟器
-./build.sh x86      # 32 位 x86 模拟器
+./build.sh          # → target/.../example-hal-server   a single HAL binary
 ```
 
-产物（以 arm64 为例，约 1.5 MB）：
+- **Interfaces declared directly in Rust syntax** (`#[rsbinder::interface]`): no `.aidl` files, no aidl compiler, no `build.rs`
+- **Binder protocol implemented in pure Rust** ([rsbinder](https://crates.io/crates/rsbinder)): byte-for-byte compatible with Android `libbinder`'s AIDL wire format, verified bidirectionally on Android 13–16 devices
+- **Cross-linking uses Rust's bundled `rust-lld`**: no NDK to download or configure, no cargo-ndk, no Docker, no AOSP
+- The artifact is a **fully static single ELF** (bundled CRT + libc); push it to the device and run
+- Business logic is an **empty skeleton**, with `TODO` spots left for you
+
+## Requirements
+
+- Rust toolchain (`curl https://sh.rustup.rs | sh`)
+- `readelf` (binutils, usually preinstalled; only used for artifact self-checks)
+- That's it.
+
+## One-command build
+
+```bash
+./build.sh          # arm64 (real device / emulator default)
+./build.sh armv7    # 32-bit ARM
+./build.sh x86_64   # x86_64 emulator
+./build.sh x86      # 32-bit x86 emulator
+```
+
+Artifacts (arm64 shown, about 1.5 MB):
 
 ```
-target/aarch64-unknown-linux-musl/release/example-hal-server   # HAL 服务（单二进制）
-target/aarch64-unknown-linux-musl/release/example-hal-client   # 调试客户端（可选）
+target/aarch64-unknown-linux-musl/release/example-hal-server   # HAL service (single binary)
+target/aarch64-unknown-linux-musl/release/example-hal-client   # debug client (optional)
 ```
 
-### 为什么静态产物可以在 Android 上跑
+### Why a static artifact runs on Android
 
-Binder 是**纯内核 ABI**（`/dev/binderfs` 的 ioctl + mmap），不依赖 bionic 的任何用户态实现。
-因此把 Rust 代码连同 musl libc 静态打成一个 ELF，放进 Android 内核就是合法的 HAL 进程——
-没有动态链接器依赖、没有 libc 版本兼容问题、没有 NDK。
+Binder is a **pure kernel ABI** (`/dev/binderfs` ioctl + mmap); it does not depend on any userspace implementation in bionic.
+So packing Rust code together with musl libc into one static ELF produces a legitimate HAL process on the Android kernel —
+no dynamic linker dependencies, no libc version compatibility issues, no NDK.
 
-> 想要动态链接 bionic 的产物（例如需要 `__android_log_print`、JNI 之类 bionic API）时，
-> 用 NDK 路线即可：`cargo ndk -t arm64-v8a build --release`（项目代码不变）。
-> 纯 HAL 逻辑（binder + ioctl + 文件/socket）不需要 bionic，静态路线更省心。
+> If you do need a dynamically linked bionic artifact (for example to use `__android_log_print`, JNI or other bionic APIs),
+> take the NDK route: `cargo ndk -t arm64-v8a build --release` (project code unchanged).
+> Pure HAL logic (binder + ioctl + file/socket) does not need bionic; the static route is less hassle.
 
-## 项目结构
+## Project structure
 
 ```
 android-hal-rs/
-├── build.sh                      # 一键构建（无 NDK）
+├── build.sh                      # one-command build (no NDK)
 ├── docs/
-│   └── REAL_HAL_GUIDE.md         # ★ 做成真实 HAL 的落地指南（VINTF/SELinux/多 VNDK 设备适配）
+│   └── REAL_HAL_GUIDE.md         # ★ Guide to turning this into a real HAL (VINTF/SELinux/multi-VNDK adaptation)
 ├── src/
-│   ├── interface.rs              # HAL 接口：Rust 语法声明（等价 .aidl）
-│   ├── hal.rs                    # 空实现骨架（TODO 位置）
+│   ├── interface.rs              # HAL interface: declared in Rust syntax (equivalent to .aidl)
+│   ├── hal.rs                    # empty implementation skeleton (TODO spots)
 │   ├── lib.rs
 │   └── bin/
-│       ├── hal_server.rs         # HAL 服务二进制入口
-│       └── hal_client.rs         # 冒烟测试客户端
-└── android/                      # 真机集成辅助
-    ├── example-hal.rc            # init 服务片段示例
-    └── manifest_example_hal.xml  # VINTF manifest fragment 示例
+│       ├── hal_server.rs         # HAL server binary entry point
+│       └── hal_client.rs         # smoke-test client
+└── android/                      # on-device integration helpers
+    ├── example-hal.rc            # sample init service snippet
+    └── manifest_example_hal.xml  # sample VINTF manifest fragment
 ```
 
-## 接口怎么写
+## How to write the interface
 
-`src/interface.rs` —— 写法与 `.aidl` 一一对应，只是换了 Rust 语法：
+`src/interface.rs` — maps one-to-one to `.aidl`, just expressed in Rust syntax:
 
 ```rust
 #[rsbinder::interface(descriptor = "android.hardware.example.IExampleHal")]
@@ -77,12 +79,12 @@ pub trait IExampleHal {
 }
 ```
 
-宏生成 `BnExampleHal`（服务端骨架）+ `BpExampleHal`（客户端代理），
-与 `.aidl` 路径生成的代码**逐字节一致**，wire 完全兼容 AOSP 的 AIDL 后端。
+The macro generates `BnExampleHal` (server skeleton) + `BpExampleHal` (client proxy),
+**byte-for-byte identical** to the code generated from the `.aidl` path, fully wire-compatible with AOSP's AIDL backend.
 
-类型拼写对照（必须与 AIDL 渲染一致，写错宏会直接报错并给出正确拼写）：
+Type mapping (must match AIDL rendering; a wrong spelling makes the macro fail and report the correct spelling):
 
-| AIDL | Rust (`in` 参数) | Rust (返回值) |
+| AIDL | Rust (`in` parameter) | Rust (return value) |
 |---|---|---|
 | `int` | `i32` | `i32` |
 | `boolean` | `bool` | `bool` |
@@ -90,19 +92,19 @@ pub trait IExampleHal {
 | `byte[]` | `&[u8]` | `Vec<u8>` |
 | `Foo` (parcelable) | `&Foo` | `Foo` |
 | `@nullable Foo` | `Option<&Foo>` | `Option<Foo>` |
-| out 参数 | `&mut T` | — |
-| `IFoo` (接口) | `&rsbinder::Strong<dyn IFoo>` | `rsbinder::Strong<dyn IFoo>` |
+| out parameter | `&mut T` | — |
+| `IFoo` (interface) | `&rsbinder::Strong<dyn IFoo>` | `rsbinder::Strong<dyn IFoo>` |
 
-补充规则：
+Additional rules:
 
-- `#[oneway]` = AIDL `oneway`（异步，无返回值）
-- out 参数写 `&mut T`；需要回传修改加 `#[inout]`
-- parcelable / enum 直接用 `#[derive(Parcelable)]` / `#[derive(BinderEnum)]` 声明，同样不需要 `.aidl`
-- **方法顺序即事务码顺序**，调换顺序是 wire break（和 `.aidl` 一样），只在尾部追加
+- `#[oneway]` = AIDL `oneway` (asynchronous, no return value)
+- out parameters are `&mut T`; add `#[inout]` when the modification must be sent back
+- parcelable / enum are declared directly with `#[derive(Parcelable)]` / `#[derive(BinderEnum)]`, again no `.aidl`
+- **Method order is transaction-code order**; reordering is a wire break (same as `.aidl`), only append at the end
 
-## 空实现在哪填
+## Where to fill in the empty implementation
 
-`src/hal.rs`：
+`src/hal.rs`:
 
 ```rust
 impl IExampleHal for ExampleHal {
@@ -115,53 +117,54 @@ impl IExampleHal for ExampleHal {
 }
 ```
 
-## 部署到设备
+## Deploying to a device
 
 ```bash
 adb push target/aarch64-unknown-linux-musl/release/example-hal-server /data/local/tmp/
-adb shell /data/local/tmp/example-hal-server &     # 注册到 servicemanager
-adb shell /data/local/tmp/example-hal-client       # 冒烟测试
+adb shell /data/local/tmp/example-hal-server &     # register with servicemanager
+adb shell /data/local/tmp/example-hal-client       # smoke test
 ```
 
-bring-up 阶段注意：
+Notes for the bring-up phase:
 
-- 注册到 servicemanager 需要访问 `/dev/binderfs/binder`，通常要求 root 或合适的 SELinux 域；调试可 `adb root` + `setenforce 0`
-- 正式 vendor HAL 常驻需要补齐（示例见 `android/`）：
-  - init `.rc`（拉起服务）
-  - VINTF manifest fragment（声明 `android.hardware.example.IExampleHal/default`）
-  - SELinux：`hal_xxx` 域 + `service_contexts` 绑定服务名
-- Android 10~16 的 servicemanager 协议差异由 rsbinder 的 `android_10_plus` 覆盖，运行时自动协商
+- Registering with servicemanager requires access to `/dev/binderfs/binder`, which usually needs root or a suitable SELinux domain; for debugging use `adb root` + `setenforce 0`
+- A production vendor HAL daemon needs the following (examples in `android/`):
+  - init `.rc` (start the service)
+  - VINTF manifest fragment (declares `android.hardware.example.IExampleHal/default`)
+  - SELinux: a `hal_xxx` domain + `service_contexts` binding for the service name
+- servicemanager protocol differences across Android 10–16 are covered by rsbinder's `android_10_plus`, negotiated automatically at runtime
 
-## 主机免设备联调（已内置）
+## Host-side testing without a device (built in)
 
-同一套服务/客户端代码，换个参数就走 binder-over-socket（RPC），
-不需要 /dev/binderfs、不需要 root、不需要设备：
+The same server/client code switches to binder-over-socket (RPC) with a different argument —
+no `/dev/binderfs`, no root, no device:
 
 ```bash
-cargo build --release                       # 主机直接编
-./target/release/example-hal-server rpc     # 终端 1
-./target/release/example-hal-client rpc     # 终端 2
+cargo build --release                       # build on the host
+./target/release/example-hal-server rpc     # terminal 1
+./target/release/example-hal-client rpc     # terminal 2
 # [example-hal-client] connected
 #   getVersion() = Ok(0)
 #   ping()       = Ok(())
 ```
 
-不需要主机联调时可用 `--no-default-features` 裁掉 rpc 传输，产物更小。
+When you don't need host testing, use `--no-default-features` to drop the rpc transport and get a smaller artifact.
 
-## 下一步：做成真实 HAL？
+## Next steps: make it a real HAL?
 
-见 **[docs/REAL_HAL_GUIDE.md](docs/REAL_HAL_GUIDE.md)**：接口冻结与版本化、VINTF manifest/兼容矩阵、
-SELinux 策略样板、init 拉起、测试验收、量产交付，以及**不同 VNDK / 不同 Android 版本设备**的适配矩阵
-（核心结论：静态产物零用户态库依赖，VNDK 约束不适用；真要按设备定制的只有 SELinux + VINTF + rc 三件）。
+See **[docs/REAL_HAL_GUIDE.md](docs/REAL_HAL_GUIDE.md)** (Chinese): interface freezing and versioning, VINTF manifest/compatibility matrix,
+SELinux policy templates, init startup, test acceptance, production delivery, and the adaptation matrix for
+**different VNDK / Android versions** (core conclusion: static artifacts have zero userspace library dependencies, so VNDK constraints don't apply;
+only SELinux + VINTF + rc need per-device customization).
 
 ## FAQ
 
-**Q: 为什么不用 HIDL？**
-新 HAL 一律推荐 AIDL（Android 11+）；本骨架的 wire 格式就是 AIDL binder 事务。
+**Q: Why not HIDL?**
+New HALs should always use AIDL (Android 11+); this skeleton's wire format is exactly AIDL binder transactions.
 
-**Q: 和 AOSP 里的 `aidl_interface` + Rust backend 什么关系？**
-同一套 AIDL 语义。AOSP 路线适合随系统镜像在源码树内编译；
-本项目适合**脱离 AOSP 源码树**单独产出 HAL 二进制（sideload、bring-up、外挂模块、厂商独立仓）。
+**Q: How does this relate to `aidl_interface` + the Rust backend in AOSP?**
+Same AIDL semantics. The AOSP route is suited to building inside the source tree along with the system image;
+this project is for producing a HAL binary **outside the AOSP source tree** (sideload, bring-up, out-of-tree modules, vendor standalone repos).
 
-**Q: 产物多大？**
-arm64 全功能（含 RPC）约 1.5 MB；`--no-default-features` 可再减。
+**Q: How big is the artifact?**
+arm64 with all features (including RPC) is about 1.5 MB; `--no-default-features` reduces it further.
